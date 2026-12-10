@@ -38,6 +38,9 @@ public:
     void Vcycle(const int iterations,const bool print);
     void Kcycle(const int iterations,const bool print);
     void StoreMatrices();
+    //Runs only the AMG set-up and writes the coarse links G1, G2, G3 (tag "setup").
+    //The links are identical to the ones of the first AMG solver call of a run.
+    void ExportCoarseLinks();
 
     void check_solution(const spinor& x_sol);
 

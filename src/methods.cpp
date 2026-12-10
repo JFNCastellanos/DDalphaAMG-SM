@@ -216,6 +216,15 @@ void Methods::StoreMatrices(){
 }
 
 
+void Methods::ExportCoarseLinks(){
+    if (mpi::rank2d == 0)
+        std::cout << "--------------Exporting coarse links----------------" << std::endl;
+    AlgebraicMG AMG(U, m0, AMGV::nu1, AMGV::nu2);
+    AMG.setUpPhase(AMGV::Nit);
+    AMG.write_coarse_links("setup");
+}
+
+
 void Methods::check_solution(const spinor& x_sol){
     spinor x(mpi::maxSizeH);
     D_phi(U,x_sol,x,m0);

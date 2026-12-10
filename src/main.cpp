@@ -84,6 +84,14 @@ int main(int argc, char **argv) {
     double tol = 1e-10; //tolerance for all the methods
     Methods methods(U,rhs,x0,m0,tol);
     printParameters();
+#ifdef EXPORT_LINKS_ONLY
+    //Built with -DEXPORT_LINKS_ONLY: only the AMG set-up runs and the coarse links are written
+    //(used by python_analysis/run_ensemble_links.sh). Normal builds skip this block.
+    methods.ExportCoarseLinks();
+    free_lattice_arrays();
+    MPI_Finalize();
+    return 0;
+#endif
     //Comment any method if you don't want to test it against DDalpha. Bear in mind that for very ill conditioned systems
     //and large lattices they might take a long time.
     
