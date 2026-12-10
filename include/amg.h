@@ -139,6 +139,20 @@ public:
     with global index = (x*Nt_global + t)*DOF + dof. For l > 0 call it after setUpPhase.
     */
     void write_D(const std::string& name, const int& l);
+
+    /*
+    Writes the coarse gauge links G1 = A(x), G2 = B_mu(x), G3 = C_mu(x) of every level l >= 1
+    (halos excluded) to G1_level{l}_{tag}_{NX}x{NT}.bin, G2_..., G3_... Call it after setUpPhase.
+    Coarse operator: D_c v(x) = (m0+2) v(x) - A(x) v(x) - sum_mu [ B_mu(x) v(x+mu) + C_mu(x) v(x-mu) ]
+    (the antiperiodic sign in t is applied by D_operator, it is not stored in B/C).
+    File layout (little endian):
+        header: 4 x int32 = NX_l, NT_l (global sites at level l), Nv (colors at level l), ndir (1 for G1, 2 for G2/G3)
+        data:   complex128 in C order [x][t][mu][alf][a][bet][b], i.e. for every site and direction a
+                2Nv x 2Nv matrix with row = alf*Nv + a, column = bet*Nv + b.
+                mu = 0 is the t direction, mu = 1 is the x direction.
+    numpy: np.fromfile(f, np.complex128, offset=16).reshape(NX_l, NT_l, ndir, 2*Nv, 2*Nv)
+    */
+    void write_coarse_links(const std::string& tag);
 private:
     const spinor U;
 	double m0; 

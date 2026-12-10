@@ -210,6 +210,7 @@ namespace AMGV{
     extern int fgmres_k_cycle_restarts;
     extern double fgmres_k_cycle_tol;
     extern int cycle; //Cycling stratey. Cycle = 0 -> V-cycle, = 1 --> K-cycle
+    extern bool export_coarse_links; //Write G1, G2, G3 of every coarse level to disk after each set-up phase
 }
 
 //--------------Parameters for outer FGMRES--------------//

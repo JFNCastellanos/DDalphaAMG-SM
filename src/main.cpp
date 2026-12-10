@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
     //methods.BiCG(10000,true);
     methods.CG(true);
     int m = 100, restarts = 1000; 
-    //methods.GMRES(m,restarts,true);
+    methods.GMRES(m,restarts,true);
     int xblocks = 4, tblocks = 4; //For stand-alone SAP 
     //methods.SAP(100,xblocks,tblocks,true);
     //methods.FGMRES_sap(m,restarts,true); //FGMRES with SAP preconditioner

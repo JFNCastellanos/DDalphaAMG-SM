@@ -383,6 +383,83 @@ void AlgebraicMG::write_D(const std::string& name, const int& l){
 }
 
 
+void AlgebraicMG::write_coarse_links(const std::string& tag){
+	for(int l = 1; l < LevelV::levels; l++){
+		Level* lev = levels[l];
+		const MPI_Comm comm = lev->ranks_comm;
+		if (comm == MPI_COMM_NULL) continue; //Rank does not hold any part of the lattice at this level
+
+		const int Nx = lev->Nx, Nt = lev->Nt, Nv = lev->colors;
+		const int NxG = LevelV::NxSites[l], NtG = LevelV::NtSites[l];
+		int coords[2];
+		MPI_Cart_coords(comm, lev->rank_in_comm, 2, coords);
+
+		const spinor* links[3] = {&lev->G1, &lev->G2, &lev->G3};
+		for(int g = 0; g < 3; g++){
+			const int ndir = (g == 0) ? 1 : 2;
+			const int site_size = ndir*4*Nv*Nv; //complex numbers per site
+
+			//Reorder the interior sites to [x][t][mu][alf][a][bet][b] (row-major 2Nv x 2Nv matrices)
+			std::vector<c_double> buffer(static_cast<size_t>(Nx)*Nt*site_size);
+			size_t k = 0;
+			for(int x = 1; x <= Nx; x++){
+			for(int t = 1; t <= Nt; t++){
+				const int n = x*(Nt+2)+t;
+				for(int mu = 0; mu < ndir; mu++){
+				for(int alf = 0; alf < 2; alf++){
+				for(int a = 0; a < Nv; a++){
+				for(int bet = 0; bet < 2; bet++){
+				for(int b = 0; b < Nv; b++){
+					buffer[k++] = (g == 0) ? links[g]->val[lev->getG1index(n,alf,bet,a,b)]
+										   : links[g]->val[lev->getG2G3index(n,alf,bet,a,b,mu)];
+				}
+				}
+				}
+				}
+				}
+			}
+			}
+
+			std::ostringstream name;
+			name << "G" << g+1 << "_level" << l << "_" << tag << "_" << LV::Nx << "x" << LV::Nt << ".bin";
+
+			//Remove any previous file instead of truncating it: collective writes with a strided file view
+			//can read back stale contents of an existing file (observed with Open MPI), corrupting the output.
+			if (lev->rank_in_comm == 0)
+				MPI_File_delete(name.str().c_str(), MPI_INFO_NULL); //Error ignored if the file does not exist
+			MPI_Barrier(comm);
+
+			MPI_File fh;
+			if (MPI_File_open(comm, name.str().c_str(), MPI_MODE_CREATE | MPI_MODE_WRONLY, MPI_INFO_NULL, &fh) != MPI_SUCCESS){
+				if (lev->rank_in_comm == 0)
+					std::cerr << "write_coarse_links: error opening file " << name.str() << std::endl;
+				continue;
+			}
+
+			const int32_t header[4] = {NxG, NtG, Nv, ndir};
+			const MPI_Offset header_bytes = sizeof(header);
+			if (lev->rank_in_comm == 0)
+				MPI_File_write_at(fh, 0, header, 4, MPI_INT32_T, MPI_STATUS_IGNORE);
+
+			//Each rank owns rows [x0, x0+Nx) and columns [t0, t0+Nt) of the global [NxG][NtG][site_size] array.
+			//Every local x-row is contiguous in the file, so it is written with one independent call.
+			const int x0 = coords[0]*Nx, t0 = coords[1]*Nt;
+			const int row_size = Nt*site_size;
+			const MPI_Offset elem_bytes = sizeof(c_double);
+			for(int x = 0; x < Nx; x++){
+				const MPI_Offset offset = header_bytes + (static_cast<MPI_Offset>(x0+x)*NtG + t0) * site_size * elem_bytes;
+				MPI_File_write_at(fh, offset, &buffer[static_cast<size_t>(x)*row_size], row_size, MPI_DOUBLE_COMPLEX, MPI_STATUS_IGNORE);
+			}
+			MPI_File_close(&fh);
+
+			if (lev->rank_in_comm == 0)
+				std::cout << "G" << g+1 << " at level " << l << " (" << NxG << " x " << NtG << " sites, " << ndir
+				<< " dir, " << 2*Nv << " x " << 2*Nv << " matrices) written to " << name.str() << std::endl;
+		}
+	}
+}
+
+
 
 //-------------------Tests for Set Up phase and SAP-------------------//
 

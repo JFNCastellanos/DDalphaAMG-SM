@@ -140,6 +140,10 @@ namespace AMGV {
     double fgmres_k_cycle_tol = 0.1;
 
     int cycle = 0; //Cycling stratey. Cycle = 0 -> V-cycle, = 1 --> K-cycle
+
+    //If true, every AMG solver call writes G1, G2 and G3 of each coarse level l>=1 to
+    //G{1,2,3}_level{l}_{Vcycle,Kcycle}_{NX}x{NT}.bin (see AlgebraicMG::write_coarse_links)
+    bool export_coarse_links = true;
 }
 
 //--------------Parameters for outer FGMRES solver--------------//

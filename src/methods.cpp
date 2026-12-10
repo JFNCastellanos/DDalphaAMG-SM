@@ -113,6 +113,8 @@ void Methods::Vcycle(const int iterations,const bool print){
     AMG.setUpPhase(AMGV::Nit);
     AMG.applyMultilevel(iterations, rhs, xVcycle,tol,print);  
     end = MPI_Wtime();
+    if (AMGV::export_coarse_links)
+        AMG.write_coarse_links("standalone_Vcycle");
     if (mpi::rank2d == 0)
         printf("[rank %d] time elapsed V-cycle AMG: %.4fs.\n\n", mpi::rank2d, end - start);
 }
@@ -126,6 +128,8 @@ void Methods::Kcycle(const int iterations,const bool print){
     AMG.setUpPhase(AMGV::Nit);
     AMG.applyMultilevel(iterations, rhs, xKcycle,tol,print);  
     end = MPI_Wtime();
+    if (AMGV::export_coarse_links)
+        AMG.write_coarse_links("standalone_Kcycle");
     if (mpi::rank2d == 0)
         printf("[rank %d] time elapsed K-cycle AMG: %.4fs.\n\n", mpi::rank2d, end - start);
 }
@@ -140,6 +144,8 @@ void Methods::FGMRES_amg_kcycle(const int nu1, const int nu2,const bool print){
     flop_counters::kCycleSetUpFlops=FLOPS;
     iter_counters::kCycleIt = f_amg.fgmres(rhs,x0,xFGMRES_AMG_kcycle,print);
     end = MPI_Wtime();
+    if (AMGV::export_coarse_links)
+        f_amg.amg.write_coarse_links("Kcycle");
     
     mpi_reduceFLOPS();
     printFLOPS(FLOPS);
@@ -170,6 +176,8 @@ void Methods::FGMRES_amg_vcycle(const int nu1, const int nu2,const bool print){
     flop_counters::vCycleSetUpFlops=FLOPS;
     iter_counters::vCycleIt = f_amg.fgmres(rhs,x0,xFGMRES_AMG_vcycle,print);
     end = MPI_Wtime();
+    if (AMGV::export_coarse_links)
+        f_amg.amg.write_coarse_links("Vcycle");
 
     mpi_reduceFLOPS();
     printFLOPS(FLOPS);
@@ -199,6 +207,7 @@ void Methods::StoreMatrices(){
     AMG.setUpPhase(AMGV::Nit);
     AMG.write_D("D_matrix.bin",0);
     AMG.write_D("Dc_matrix.bin",LevelV::maxLevel);  
+    AMG.write_coarse_links("StoreMatrices");
     end = MPI_Wtime();
     if (mpi::rank2d == 0){
         printf("[rank %d] time elapsed K-cycle AMG: %.4fs.\n", mpi::rank2d, end - start);
